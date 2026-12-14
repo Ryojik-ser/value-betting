@@ -190,6 +190,8 @@ class MainActivity : Activity() {
         return Regex("https?://\\S+").find(t)?.value ?: t
     }
 
+    private fun isInstagram(url: String) = "instagram.com/" in url
+
     private fun isTelegram(url: String) = Regex("^https?://(t|telegram)\\.me/").containsMatchIn(url)
 
     // ---------- Vista previa y calidad ----------
@@ -387,19 +389,31 @@ class MainActivity : Activity() {
                 try {
                     ytdlp(url, audio, height, dir) { row.progress(it) }
                 } catch (e: Exception) {
-                    // Posible cambio del sitio: actualizar yt-dlp y reintentar una vez.
-                    row.status("Falló. Actualizando y reintentando…")
-                    YoutubeDL.getInstance().updateYoutubeDL(
-                        applicationContext, YoutubeDL.UpdateChannel.STABLE
-                    )
-                    ytdlp(url, audio, height, dir) { row.progress(it) }
+                    // Instagram con fotos (carrusel): yt-dlp no las trae, se buscan aparte.
+                    var imgs = 0
+                    if (isInstagram(url)) {
+                        row.status("Buscando las imágenes del post…")
+                        imgs = try { instagramImages(url, dir) { row.progress(it) } } catch (x: Exception) { 0 }
+                    }
+                    if (imgs == 0) {
+                        // Posible cambio del sitio: actualizar yt-dlp y reintentar una vez.
+                        row.status("Falló. Actualizando y reintentando…")
+                        YoutubeDL.getInstance().updateYoutubeDL(
+                            applicationContext, YoutubeDL.UpdateChannel.STABLE
+                        )
+                        ytdlp(url, audio, height, dir) { row.progress(it) }
+                    }
                 }
             }
             val saved = saveAll(dir)
             val media = saved.firstOrNull { !it.mime.startsWith("image/") }
+                ?: saved.firstOrNull()
                 ?: throw Exception("no se obtuvo ningún archivo")
             val cover = saved.firstOrNull { it.mime.startsWith("image/") }
-            row.finished(media.uri.toString(), media.mime, "Listo ✔ en Descargas/Descargas")
+            val msg = if (media.mime.startsWith("image/") && saved.size > 1)
+                "Listo ✔ ${saved.size} imágenes en Descargas/Descargas"
+            else "Listo ✔ en Descargas/Descargas"
+            row.finished(media.uri.toString(), media.mime, msg)
             if (cover != null) row.thumbBitmap(loadUriBitmap(cover.uri.toString()))
             History.add(this, Entry(title, media.uri.toString(), cover?.uri?.toString() ?: "", media.mime))
         } catch (e: Exception) {
@@ -412,7 +426,7 @@ class MainActivity : Activity() {
 
     private fun ytdlp(url: String, audio: Boolean, height: Int, dir: File, onProgress: (Int) -> Unit) {
         val r = YoutubeDLRequest(url)
-        r.addOption("--no-playlist")
+        if (!isInstagram(url)) r.addOption("--no-playlist")
         r.addOption("-o", dir.absolutePath + "/%(title).120B.%(ext)s")
         r.addOption("--write-thumbnail")
         r.addOption("--convert-thumbnails", "jpg")
@@ -457,6 +471,32 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    // Instagram: fotos de un post o carrusel (best effort, sin iniciar sesión).
+    private fun instagramImages(url: String, dir: File, onProgress: (Int) -> Unit): Int {
+        val code = Regex("instagram\\.com/(?:[^/]+/)?(?:p|reel|tv)/([A-Za-z0-9_-]+)")
+            .find(url)?.groupValues?.get(1) ?: return 0
+        val html = httpGet("https://www.instagram.com/p/$code/embed/captioned/")
+        val txt = html.replace("\\\\/", "/").replace("\\/", "/")
+            .replace("\\u0026", "&").replace("\\\"", "\"").replace("&amp;", "&")
+        val found = LinkedHashSet<String>()
+        Regex("\"display_url\":\"(https:[^\"]+)\"").findAll(txt).forEach { found.add(it.groupValues[1]) }
+        if (found.isEmpty()) {
+            Regex("class=\"EmbeddedMediaImage\"[^>]*src=\"([^\"]+)\"").findAll(txt)
+                .forEach { found.add(it.groupValues[1]) }
+        }
+        var n = 0
+        for (src in found) {
+            val c = URL(src).openConnection() as HttpURLConnection
+            c.setRequestProperty("User-Agent", "Mozilla/5.0")
+            n++
+            File(dir, "instagram_${code}_$n.jpg").outputStream().use { out ->
+                c.inputStream.use { it.copyTo(out) }
+            }
+            onProgress(n * 100 / found.size)
+        }
+        return n
     }
 
     private fun httpGet(u: String): String {
