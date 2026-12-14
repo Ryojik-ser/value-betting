@@ -49,6 +49,8 @@ def run_download(url, mode, folder, on_progress):
     cmd += ["--write-thumbnail"]  # guarda la portada junto al archivo
     if FFMPEG:
         cmd += ["--ffmpeg-location", FFMPEG, "--convert-thumbnails", "jpg"]
+        if "music.youtube.com" in url:  # YouTube Music: portada cuadrada
+            cmd += ["--ppa", "ThumbnailsConvertor+ffmpeg_o:-vf crop=ih:ih"]
     if mode == "Audio MP3":
         cmd += ["-x", "--audio-format", "mp3", "--embed-thumbnail"]
     elif FFMPEG:
