@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install -r youtube_downloader/requirements.txt pyinstaller
           pyinstaller --onefile --windowed --name DescargarYouTube \
-            --collect-all yt_dlp --collect-all imageio_ffmpeg \
+            --collect-all imageio_ffmpeg \
             youtube_downloader/app.py
       - name: Publicar en Releases
         shell: bash
