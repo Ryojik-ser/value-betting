@@ -10,7 +10,12 @@ from tkinter import filedialog, messagebox, ttk
 
 import yt_dlp
 
-HAS_FFMPEG = shutil.which("ffmpeg") is not None
+try:  # ffmpeg incluido en el .exe
+    import imageio_ffmpeg
+    FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+except Exception:  # noqa: BLE001
+    FFMPEG = shutil.which("ffmpeg")
+HAS_FFMPEG = FFMPEG is not None
 
 
 def build_options(mode, folder, hook):
@@ -20,6 +25,8 @@ def build_options(mode, folder, hook):
         "noplaylist": True,
         "quiet": True,
     }
+    if FFMPEG:
+        opts["ffmpeg_location"] = FFMPEG
     if mode == "Audio MP3":
         opts["format"] = "bestaudio/best"
         opts["postprocessors"] = [
