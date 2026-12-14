@@ -46,10 +46,11 @@ def run_download(url, mode, folder, on_progress):
     cmd = [str(YTDLP), "--no-playlist", "--newline",
            "--progress-template", "PCT %(progress._percent_str)s",
            "-o", str(Path(folder) / "%(title)s.%(ext)s")]
+    cmd += ["--write-thumbnail"]  # guarda la portada junto al archivo
     if FFMPEG:
-        cmd += ["--ffmpeg-location", FFMPEG]
+        cmd += ["--ffmpeg-location", FFMPEG, "--convert-thumbnails", "jpg"]
     if mode == "Audio MP3":
-        cmd += ["-x", "--audio-format", "mp3"]
+        cmd += ["-x", "--audio-format", "mp3", "--embed-thumbnail"]
     elif FFMPEG:
         cmd += ["-f", "bv*+ba/b", "--merge-output-format", "mp4"]
     else:
