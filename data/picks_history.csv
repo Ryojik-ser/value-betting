@@ -207,3 +207,4 @@ date,event_id,sport_key,league,kickoff,home,away,outcome,selection,odds,bookmake
 2026-12-14,782e788027c3b83404872cc28710d661,soccer_italy_serie_a,Serie A,2026-12-14T11:30:00-06:00,Atalanta BC,Genoa,home_draw,Atalanta BC o empate,1.30,casa principal (momio mínimo),0.7702,0.0000,5.00,ganada,1.50,seguro
 2026-12-14,69e8360e54f526b39c6a48eb5082592d,soccer_italy_serie_a,Serie A,2026-12-14T13:45:00-06:00,Juventus,Monza,home,Juventus,1.45,casa principal (momio mínimo),0.6888,0.0000,5.00,perdida,-5.00,seguro
 2026-12-14,1d1a2c119065ac2e071edcbb245bed65,soccer_spain_la_liga,La Liga,2026-12-14T14:00:00-06:00,Espanyol,Celta Vigo,home_draw,Espanyol o empate,1.49,casa principal (momio mínimo),0.6728,0.0000,5.00,ganada,2.45,seguro
+2026-12-17,a59c135ff20f24b122d68dc19653f8b5,soccer_italy_serie_a,Serie A,2026-12-18T11:30:00-06:00,Frosinone,Lazio,away_draw,Lazio o empate,1.43,casa principal (momio mínimo),0.6973,0.0000,5.00,pendiente,,seguro
