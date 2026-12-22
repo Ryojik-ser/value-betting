@@ -151,7 +151,7 @@ public final class MainActivity extends Activity {
         Destino d = new Destino();
         if (Build.VERSION.SDK_INT >= 29) {
             d.uri = enDescargas(nombre, mime);
-            d.donde = "Descargas, carpeta Rancho Santa Martha";
+            d.donde = "Descargas, carpeta Ganado Santa Martha";
             d.salida = getContentResolver().openOutputStream(d.uri);
         } else { // Android 9 o menor: se comparte desde la app, sin pedir permisos
             File f = new File(Archivos.carpeta(this), nombre);
@@ -167,7 +167,7 @@ public final class MainActivity extends Activity {
         ContentValues v = new ContentValues();
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, nombre);
         v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-        v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Rancho Santa Martha");
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Ganado Santa Martha");
         Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
         if (u == null) throw new IOException("No se pudo guardar en Descargas.");
         return u;

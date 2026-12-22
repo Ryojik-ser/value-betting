@@ -1,4 +1,4 @@
-# Rancho Santa Martha
+# Ganado Santa Martha
 
 App de Android para llevar el control del ganado bovino **sin internet**: inventario, edades, salud, pesos y engorda, reproducción, potreros, botiquín, entradas y salidas. Saca todo en PDF y Excel. El APK no pide ningún permiso, ni el de internet: los datos no salen del teléfono hasta que tú compartes un archivo.
 

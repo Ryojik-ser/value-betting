@@ -21,7 +21,7 @@ javac -nowarn -Xlint:-options --release 8 -encoding UTF-8 -cp "$FW" -d $T/clases
 dalvik-exchange --dex --min-sdk-version=24 --output=$T/classes.dex $T/clases
 (cd $T && aapt add sin-firmar.apk classes.dex >/dev/null)
 zipalign -f -p 4 $T/sin-firmar.apk $T/alineado.apk
-APK="$T/Rancho-Santa-Martha-$V${DEPURAR:+-prueba}.apk"
+APK="$T/Ganado-Santa-Martha-$V${DEPURAR:+-prueba}.apk"
 apksigner sign --ks "$LLAVE" --ks-pass env:CLAVE --min-sdk-version 24 --out "$APK" $T/alineado.apk
 apksigner verify --min-sdk-version 24 --verbose "$APK" | head -4
 ls -l "$APK"
