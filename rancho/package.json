@@ -1,0 +1,21 @@
+{
+  "name": "rancho-santa-martha",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "web": "node web/construir.js",
+    "prueba": "node --test pruebas/*.test.js",
+    "apk": "bash android/construir.sh"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@phosphor-icons/core": "^2.1.1",
+    "esbuild": "^0.28.2"
+  }
+}

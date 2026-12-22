@@ -1,0 +1,1 @@
+<data-extraction-rules><cloud-backup><include domain="database" path="rancho.db" /></cloud-backup><device-transfer><include domain="database" path="rancho.db" /><include domain="file" path="fotos" /></device-transfer></data-extraction-rules>

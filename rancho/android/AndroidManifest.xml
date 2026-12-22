@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sin permiso de internet a propósito: la app no puede mandar ni recibir nada por la red. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="mx.santamartha.rancho">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <application
+        android:label="@string/app" android:icon="@mipmap/ic_app" android:theme="@style/Rancho"
+        android:allowBackup="true" android:fullBackupContent="@xml/respaldo" android:dataExtractionRules="@xml/respaldo12"
+        android:hardwareAccelerated="true" android:supportsRtl="false">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <provider android:name=".Archivos" android:authorities="mx.santamartha.rancho.archivos" android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>
