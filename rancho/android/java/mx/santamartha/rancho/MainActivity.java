@@ -7,6 +7,7 @@ import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -225,6 +226,14 @@ public final class MainActivity extends Activity {
                 Respaldo.borrar(Archivos.carpeta(MainActivity.this)); // la foto original de la cámara ya no hace falta
                 return "";
             } catch (IOException e) { return String.valueOf(e.getMessage()); }
+        }
+
+        /** El color de arriba del teléfono y el fondo siguen lo que se escoja en Personalizar. */
+        @JavascriptInterface public void barra(final String arriba, final String fondo) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                getWindow().setStatusBarColor(Color.parseColor(arriba));
+                web.setBackgroundColor(Color.parseColor(fondo));
+            } });
         }
 
         @JavascriptInterface public void borrarFoto(String id) {

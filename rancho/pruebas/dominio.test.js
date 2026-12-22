@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as A from '../web/src/apariencia.js';
 import * as D from '../web/src/dominio.js';
 
 const REF = '2026-12-22';
@@ -111,4 +112,35 @@ test('reporte de engorda: primero los de engorda, vacas y toros al final y sin c
   const r = armar('engorda', { animales, eventosDe: (id) => E[id], medicinas: [], config: { meta: 450, gestacion: 285 } }, {}, REF);
   assert.deepEqual(r.filas.map((x) => x.a.id), ['t', 'v']);
   assert.equal(r.resumen.find((x) => x[0] === 'Listos para salir')[1], 1);
+});
+
+test('personalizar: orden, nombres, ocultos y lo nuevo al final', () => {
+  const base = [{ k: 'a', t: 'A' }, { k: 'b', t: 'B' }, { k: 'c', t: 'C' }];
+  const l = D.ordenar(base, [{ k: 'b', nombre: 'Be' }, { k: 'viejo' }, { k: 'p1', propio: true, nombre: 'Mío' }, { k: 'a', si: false }]);
+  assert.deepEqual(l.map((x) => x.k), ['b', 'p1', 'a', 'c']);
+  assert.equal(D.nombreDeItem(l[0]), 'Be'); assert.equal(D.nombreDeItem(l[2]), 'A'); assert.equal(l[2].si, false);
+});
+
+test('personalizar: reglas y nombres de categoría', () => {
+  const a = { sexo: 'M', nac: D.restarMeses('2026-12-22', 13) };
+  assert.equal(D.categoria(a, [], '2026-12-22'), 'Torete');
+  D.usar({ reglas: { becerro: 15 }, categorias: { Becerro: ['Ternero', 'Terneros'] } });
+  assert.equal(D.categoria(a, [], '2026-12-22'), 'Becerro'); assert.equal(D.nomCat('Becerro'), 'Ternero'); assert.equal(D.nomCat('Becerro', 3), 'Terneros'); assert.equal(D.nomCat('Vaca', 2), 'Vacas');
+  D.usar(); assert.equal(D.categoria(a, [], '2026-12-22'), 'Torete'); assert.equal(D.nomCat('Becerro'), 'Becerro');
+});
+
+test('colores: cualquier combinación se puede leer', () => {
+  const casos = [...Object.keys(A.TEMAS).map((tema) => ({ tema })), ...A.PALETA.principal.flatMap((principal) => A.PALETA.fondo.flatMap((fondo) => A.PALETA.alerta.map((alerta) => ({ tema: 'propio', propio: { principal, fondo, alerta } })))),
+    { tema: 'propio', propio: { principal: '#FFFF00', fondo: '#808080', alerta: '#FFFFFF' } }];
+  for (const p of casos) { const c = A.colores(p), n = JSON.stringify(p);
+    for (const [x, y] of [['tinta', 'crema'], ['tinta2', 'crema'], ['rojot', 'crema'], ['tinta', 'hoja']]) assert.ok(A.contraste(c[x], c[y]) >= 4.5, `${x} sobre ${y} ${n} ${A.contraste(c[x], c[y])}`);
+    assert.ok(A.contraste('#FFFFFF', c.azul) >= 4.5 && A.contraste('#FFFFFF', c.rojo) >= 4.5, n);
+    const h = A.coloresPapel(p); assert.ok(A.contraste(h.tinta, '#FFFFFF') >= 4.5 && A.contraste(h.tinta, h.crema) >= 4.5, 'papel ' + n); }
+  for (const c of Object.values(A.ARETES)) assert.ok(A.contraste(A.tintaArete(c), c) >= 3, c);
+});
+
+test('arete: el color del animal manda sobre la regla', () => {
+  const cfg = { ...A.ARETE_BASE, modo: 'sexo', H: 'verde', M: 'rojo' };
+  assert.equal(A.colorArete({ sexo: 'H' }, 'Vaca', cfg), A.ARETES.verde); assert.equal(A.colorArete({ sexo: 'H', colorArete: 'azul' }, 'Vaca', cfg), A.ARETES.azul);
+  assert.equal(A.colorArete({ sexo: 'M' }, 'Toro', { ...cfg, modo: 'categoria', cat: { Toro: 'blanco' } }), A.ARETES.blanco);
 });

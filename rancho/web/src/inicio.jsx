@@ -1,33 +1,42 @@
 import { useState } from 'preact/hooks';
 import * as D from './dominio.js';
-import { activos, config, datos, enApp, eventosDe, guardar, guardarConfig, nativo, nuevoId, useDatos } from './db.js';
-import { aviso, Barra, Campo, confirmar, Elegir, Fecha, hacer, Icono, ir, Lista, num, Numero, Opcion, Renglon, Texto, useForma, volver } from './comun.jsx';
+import { activos, config, datos, enApp, eventosDe, guardar, guardarConfig, nativo, nuevoId, urlFoto, useDatos } from './db.js';
+import { rutaDe } from './anotar.jsx';
+import { corto, secciones, trabajos } from './catalogo.js';
+import { aviso, Barra, Campo, confirmar, Elegir, Fecha, hacer, Icono, ir, Lista, num, Numero, Opcion, OpcionesDe, Renglon, Texto, useForma, volver } from './comun.jsx';
 
-const Marca = () => <div class="marca"><img src="/logo-blanco.svg" alt="" /><div><span>CONTROL DE GANADO</span><b>Santa Martha</b></div></div>;
+const Marca = () => { const p = config().pers; return <div class="marca"><img class={p.logo ? 'propio' : ''} src={p.logo ? urlFoto(p.logo) : '/logo-blanco.svg'} alt="" /><div>{p.marca1 && <span style={{ fontSize: `calc(${Math.min(14, 260 / p.marca1.length)}px / var(--zoom))` }}>{p.marca1}</span>}<b style={{ fontSize: `calc(${Math.min(35, 400 / p.marca2.length)}px / var(--zoom))` }}>{p.marca2}</b></div></div>; };
 const losPendientes = () => { const c = config(); return D.pendientes({ animales: activos(), eventosDe, plan: c.plan, gestacion: c.gestacion }); };
-const ICONO = { enfermos: 'curita', parir: 'cria', palpar: 'genero', destetar: 'genero' };
+const ICONO = { enfermos: 'enferma', parir: 'becerro', palpar: 'toro', destetar: 'becerro' };
 const detalle = (p) => !p.regla ? p.animales.slice(0, 4).map((a) => a.arete).join(', ') + (p.animales.length > 4 ? '…' : '')
   : [p.venc && `${p.venc} con fecha pasada`, p.sin && `${p.sin} sin registro`, p.prox && `${p.prox} esta semana`].filter(Boolean).join(' · ');
 
 export function Inicio() {
   useDatos();
-  const c = config(), l = activos(), pend = losPendientes(), h = D.hoy(), cuenta = {};
+  const c = config(), sec = secciones(), l = activos(), pend = losPendientes(), h = D.hoy(), cuenta = {};
   for (const a of l) { const k = D.categoria(a, eventosDe(a.id)); cuenta[k] = (cuenta[k] || 0) + 1; }
   const cad = [...datos.medicinas.values()].filter((m) => m.caducidad && m.existencia > 0 && D.dias(h, m.caducidad) <= 30);
   const sinResp = l.length > 0 && (!c.ultimoRespaldo ? l.length >= 5 : D.dias(c.ultimoRespaldo, h) > 15);
+  const pots = {}; for (const a of l) if (a.potrero) pots[a.potrero] = (pots[a.potrero] || 0) + 1;
+  const S = {
+    atajos: (x) => <><h2>{D.nombreDeItem(x)}</h2><nav class="acciones">{trabajos().slice(0, 6).map((t) => <button onClick={() => ir(rutaDe(t))}><Icono n={t.icono} />{corto(t)}</button>)}</nav></>,
+    pendientes: (x) => <><h2>{D.nombreDeItem(x)}</h2>
+      {pend.length + cad.length + sinResp ? <ul class="lista">{pend.map((p) => <Opcion icono={ICONO[p.id] || 'jeringa'} titulo={p.titulo} sub={detalle(p)} dato={p.animales.length} urgente={p.urgente} onClick={() => ir('pendiente/' + p.id)} />)}
+        {cad.length > 0 && <Opcion icono="frasco" titulo="Medicina por caducar" sub={cad.map((m) => m.nombre).join(', ')} dato={cad.length} onClick={() => ir('ajustes/botiquin')} />}
+        {sinResp && <Opcion icono="silo" titulo="Haz un respaldo" sub="Por si se pierde o se moja el teléfono" onClick={() => ir('ajustes/respaldo')} />}</ul> : <p class="vacio">Nada pendiente. Todo va al día.</p>}</>,
+    conteo: (x) => <><h2>{x.nombre ? x.nombre + ': ' + l.length : `${l.length} ${l.length === 1 ? 'cabeza' : 'cabezas'}`}</h2>
+      <ul class="hato">{D.CATEGORIAS.filter((k) => cuenta[k]).map((k) => <li><button onClick={() => ir('ganado?cat=' + k)}><b>{cuenta[k]}</b>{D.nomCat(k, cuenta[k])}</button></li>)}</ul></>,
+    potreros: (x) => Object.keys(pots).length > 0 && <><h2>{D.nombreDeItem(x)}</h2>
+      <ul class="hato">{Object.entries(pots).sort((a, b) => b[1] - a[1]).map(([k, n]) => <li><button onClick={() => ir('ganado?potrero=' + encodeURIComponent(k))}><b>{n}</b>{k}</button></li>)}</ul></>,
+  };
   return <>
-    <header class="portada"><div class="fila"><Marca /><button class="icono" aria-label="Ajustes del rancho" onClick={() => ir('ajustes')}><Icono n="tuerca" /></button></div>
-      {l.length > 0 && <button class="buscador falso" onClick={() => ir('ganado?buscar=1')}><Icono n="lupa" />Buscar un arete</button>}
+    <header class="portada"><div class="fila"><Marca /><button class="icono" aria-label="Mi rancho: ajustes y personalizar" onClick={() => ir('ajustes')}><Icono n="fierro" /></button></div>
+      {l.length > 0 && sec.some((x) => x.k === 'buscar') && <button class="buscador falso" onClick={() => ir('ganado?buscar=1')}><Icono n="lupa" />Buscar un arete</button>}
       <svg class="onda" viewBox="0 0 400 26" preserveAspectRatio="none" aria-hidden="true"><path class="oro" d="M0 0h400v12c-60 14-130 16-200 7S60 8 0 20z" /><path d="M0 0h400v7c-60 14-130 16-200 7S60 3 0 15z" /></svg></header>
     <main>
       {!l.length ? <section class="arranque"><h2>Empieza con un animal</h2><p>Solo necesitas su arete, si es hembra o macho y más o menos la edad.</p><button class="boton" onClick={() => ir('alta')}><Icono n="mas" />Registrar animal</button>
         {!datos.animales.size && <button class="boton hueco" onClick={() => ir('ajustes/respaldo')}>Ya tengo un respaldo</button>}</section> : <>
-        <h2>Por atender</h2>
-        {pend.length + cad.length + sinResp ? <ul class="lista">{pend.map((p) => <Opcion icono={ICONO[p.id] || 'jeringa'} titulo={p.titulo} sub={detalle(p)} dato={p.animales.length} urgente={p.urgente} onClick={() => ir('pendiente/' + p.id)} />)}
-          {cad.length > 0 && <Opcion icono="botiquin" titulo="Medicina por caducar" sub={cad.map((m) => m.nombre).join(', ')} dato={cad.length} onClick={() => ir('ajustes/botiquin')} />}
-          {sinResp && <Opcion icono="respaldo" titulo="Haz un respaldo" sub="Por si se pierde o se moja el teléfono" onClick={() => ir('ajustes/respaldo')} />}</ul> : <p class="vacio">Nada pendiente. Todo va al día.</p>}
-        <h2>{l.length} {l.length === 1 ? 'cabeza' : 'cabezas'}</h2>
-        <ul class="hato">{D.CATEGORIAS.filter((k) => cuenta[k]).map((k) => <li><button onClick={() => ir('ganado?cat=' + k)}><b>{cuenta[k]}</b>{cuenta[k] === 1 ? k : D.PLURAL[k]}</button></li>)}</ul></>}
+        {sec.map((x) => S[x.k] && <section class="seccion" key={x.k}>{S[x.k](x)}</section>)}</>}
     </main></>;
 }
 
@@ -48,12 +57,13 @@ export function Pendiente({ id }) {
 // ── Ajustes ────────────────────────────────────────────────────────
 export function Ajustes() {
   useDatos(); const c = config();
-  return <><Barra titulo="Rancho" /><main><ul class="lista grande">
-    <Opcion icono="rancho" titulo="Datos del rancho" sub={c.rancho || 'Nombre, UPP y meta de peso'} onClick={() => ir('ajustes/rancho')} />
-    <Opcion icono="cerca" titulo="Potreros" sub={`${datos.potreros.size} registrados`} onClick={() => ir('ajustes/potreros')} />
-    <Opcion icono="botiquin" titulo="Botiquín" sub={`${datos.medicinas.size} productos`} onClick={() => ir('ajustes/botiquin')} />
-    <Opcion icono="calendario" titulo="Plan de salud" sub="Qué se pone, a qué edad y cada cuándo" onClick={() => ir('ajustes/plan')} />
-    <Opcion icono="respaldo" titulo="Respaldo" sub={c.ultimoRespaldo ? `El último: ${D.fechaCorta(c.ultimoRespaldo)}` : 'Todavía no haces ninguno'} onClick={() => ir('ajustes/respaldo')} /></ul>
+  return <><Barra titulo="Mi rancho" /><main><ul class="lista grande">
+    <Opcion icono="fierro" titulo="Personalizar" sub="Colores, letra, logo, menú, datos y reportes" onClick={() => ir('personalizar')} />
+    <Opcion icono="sombrero" titulo="Datos del rancho" sub={c.rancho || 'Nombre, UPP y meta de peso'} onClick={() => ir('ajustes/rancho')} />
+    <Opcion icono="potrero" titulo="Potreros" sub={`${datos.potreros.size} registrados`} onClick={() => ir('ajustes/potreros')} />
+    <Opcion icono="frasco" titulo="Botiquín" sub={`${datos.medicinas.size} productos`} onClick={() => ir('ajustes/botiquin')} />
+    <Opcion icono="pezuna" titulo="Plan de salud" sub="Qué se pone, a qué edad y cada cuándo" onClick={() => ir('ajustes/plan')} />
+    <Opcion icono="silo" titulo="Respaldo" sub={c.ultimoRespaldo ? `El último: ${D.fechaCorta(c.ultimoRespaldo)}` : 'Todavía no haces ninguno'} onClick={() => ir('ajustes/respaldo')} /></ul>
     <p class="nota">Versión {__VERSION__}. Todo se guarda en este teléfono; la app no usa internet.</p></main></>;
 }
 function Rancho() {
@@ -88,8 +98,8 @@ function Botiquin() {
   const est = (m) => (m.caducidad && m.caducidad < h ? 'Caducado' : m.caducidad ? `Caduca el ${D.fechaCorta(m.caducidad)}` : m.clase);
   return <><Barra titulo="Botiquín" /><main>{!v ? <>{l.length ? <ul class="lista">{l.map((m) => <Opcion titulo={m.nombre} sub={est(m)} urgente={m.caducidad && D.dias(h, m.caducidad) <= 30} dato={`${m.existencia} ${m.unidad}`} onClick={() => setV(m)} />)}</ul> : <p class="vacio">Anota lo que tienes en el botiquín. Cada vez que apliques algo, la app lo descuenta.</p>}
     <button class="boton" onClick={() => setV(nuevo)}><Icono n="mas" />Agregar producto</button></> : <form onSubmit={ok}>
-    <Campo t="Producto"><Texto {...{ v, pon, k: 'nombre' }} /></Campo><Campo t="Tipo"><Elegir {...{ v, pon, k: 'clase' }} ops={['Vacuna', 'Desparasitante', 'Garrapaticida', 'Antibiótico', 'Vitamina', 'Curación', 'Otro']} /></Campo>
-    <div class="dos"><Campo t="Cuánto hay"><Numero {...{ v, pon, k: 'existencia' }} /></Campo><Campo t="Unidad"><Elegir {...{ v, pon, k: 'unidad' }} ops={['ml', 'g', 'dosis', 'pastillas']} /></Campo></div>
+    <Campo t="Producto"><Texto {...{ v, pon, k: 'nombre' }} /></Campo><Campo t="Tipo"><Elegir {...{ v, pon, k: 'clase' }} ops={OpcionesDe('clases', v.clase)} /></Campo>
+    <div class="dos"><Campo t="Cuánto hay"><Numero {...{ v, pon, k: 'existencia' }} /></Campo><Campo t="Unidad"><Elegir {...{ v, pon, k: 'unidad' }} ops={OpcionesDe('unidades', v.unidad)} /></Campo></div>
     <Campo t="Caducidad"><Fecha futuro {...{ v, pon, k: 'caducidad' }} /></Campo><Campo t="Días de retiro para carne" ayuda="Vienen en la etiqueta."><Numero {...{ v, pon, k: 'retiro' }} /></Campo>
     <div class="pie"><button class="boton">Guardar</button><button type="button" class="boton hueco" onClick={() => setV(null)}>Cancelar</button>{v.id && <button type="button" class="boton hueco" onClick={quitar}><Icono n="basura" />Quitar producto</button>}</div></form>}</main></>;
 }
@@ -104,7 +114,7 @@ function Plan() {
     if (hacer(() => poner(doc), 'Plan guardado')) setV(null); };
   const editarIgual = (x) => String(x.desdeM) === String(x._d < 60 ? 0 : Math.round(x._d / 30.4)) && String(x.hastaM) === String(x._h == null ? '' : Math.round(x._h / 30.4));
   if (v) return <><header class="barra"><button class="icono" aria-label="Regresar" onClick={() => setV(null)}><Icono n="atras" /></button><h1>{v.id ? 'Editar' : 'Agregar al plan'}</h1></header><main><form onSubmit={ok}>
-    <Campo t="Nombre"><Texto {...{ v, pon, k: 'nombre' }} /></Campo><Campo t="Tipo"><Elegir {...{ v, pon, k: 'clase' }} ops={['Vacuna', 'Desparasitante', 'Baño', 'Vitamina', 'Prueba', 'Curación']} /></Campo>
+    <Campo t="Nombre"><Texto {...{ v, pon, k: 'nombre' }} /></Campo><Campo t="Tipo"><Elegir {...{ v, pon, k: 'clase' }} ops={OpcionesDe('clases', v.clase)} /></Campo>
     <Campo t="¿A quién?"><Elegir {...{ v, pon, k: 'sexo' }} vacio="Hembras y machos" ops={[['H', 'Solo hembras'], ['M', 'Solo machos']]} /></Campo>
     <div class="dos"><Campo t="Desde (meses)"><Numero {...{ v, pon, k: 'desdeM' }} /></Campo><Campo t="Hasta (meses)"><Numero {...{ v, pon, k: 'hastaM' }} placeholder="Siempre" /></Campo></div>
     <div class="dos"><Campo t="Repetir cada (días)" ayuda="0 si es una sola vez."><Numero {...{ v, pon, k: 'cada' }} /></Campo><Campo t="Refuerzo (días)" ayuda="Después de la primera."><Numero {...{ v, pon, k: 'refuerzo' }} /></Campo></div>
@@ -123,6 +133,6 @@ function Respaldo() {
   const restaurar = async () => { if (datos.animales.size && !(await confirmar('¿Cambiar todo por el respaldo?', `Se borran los ${datos.animales.size} animales que hay ahora y se ponen los del respaldo.`, 'Sí, recuperar'))) return; setO(true); nativo.restaurar(); };
   return <><Barra titulo="Respaldo" /><main><p>Un respaldo es un archivo con todo tu ganado, historial y fotos. Mándatelo por WhatsApp o guárdalo en otro teléfono.</p>
     <dl class="datos"><dt>Último respaldo</dt><dd>{c.ultimoRespaldo ? D.fechaCorta(c.ultimoRespaldo) : 'Ninguno'}</dd></dl>
-    {enApp ? <><button class="boton" disabled={oc} onClick={() => { setO(true); nativo.respaldar(); }}><Icono n="respaldo" />{oc ? 'Espera…' : 'Hacer respaldo'}</button><button class="boton hueco" disabled={oc} onClick={restaurar}>Recuperar un respaldo</button></> : <p class="vacio">Los respaldos se hacen desde la app instalada.</p>}</main></>;
+    {enApp ? <><button class="boton" disabled={oc} onClick={() => { setO(true); nativo.respaldar(); }}><Icono n="silo" />{oc ? 'Espera…' : 'Hacer respaldo'}</button><button class="boton hueco" disabled={oc} onClick={restaurar}>Recuperar un respaldo</button></> : <p class="vacio">Los respaldos se hacen desde la app instalada.</p>}</main></>;
 }
 export const AJUSTES = { rancho: Rancho, potreros: Potreros, botiquin: Botiquin, plan: Plan, respaldo: Respaldo };

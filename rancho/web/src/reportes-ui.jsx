@@ -1,10 +1,11 @@
 import { useState } from 'preact/hooks';
 import * as D from './dominio.js';
 import { activos, config, datos, enApp, eventosDe, nativo, nombreDe, urlFoto, useDatos } from './db.js';
+import { reportes } from './catalogo.js';
 import { armar, REPORTES } from './reportes.js';
 import { aviso, Barra, Fecha, Campo, Fichas, Icono, ir, Opcion, Renglon, Lista, useForma } from './comun.jsx';
 
-const db = () => ({ animales: [...datos.animales.values()], eventosDe, medicinas: [...datos.medicinas.values()], config: config() });
+export const db = () => ({ animales: [...datos.animales.values()], eventosDe, medicinas: [...datos.medicinas.values()], config: config() });
 const MIME = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
 let _hoja = () => {};
 
@@ -18,7 +19,7 @@ export async function entregar(que, tipo, { a, rango } = {}) {
       let foto = null;
       if (a.foto) { const b = await (await fetch(urlFoto(a.foto))).blob(); foto = await new Promise((s) => { const r = new FileReader(); r.onload = () => s(r.result); r.readAsDataURL(b); }); }
       b64 = await X.pdfFicha(a, eventosDe(a.id), c, { foto, nombreDe }); nombre = `Ficha arete ${a.arete}`;
-    } else if (que === 'todo') { b64 = await X.excel(Object.keys(REPORTES).map((id) => armar(id, db())), c); nombre = 'Registro completo'; }
+    } else if (que === 'todo') { b64 = await X.excel(reportes().map((r) => armar(r.k, db())), c); nombre = 'Registro completo'; }
     else { const r = armar(que, db(), rango); b64 = tipo === 'pdf' ? await X.pdfReporte(r, c) : await X.excel([r], c); nombre = r.titulo; }
     nombre = `${nombre.replace(/[^\wáéíóúñÁÉÍÓÚÑ -]/g, '')} ${D.hoy()}.${tipo}`;
     if (enApp) {
@@ -36,26 +37,27 @@ export function Entrega() {
   if (!h) return null;
   if (h.espera) return <div class="velo"><div class="dialogo"><h2>Haciendo el archivo</h2><p>Tarda unos segundos.</p></div></div>;
   return <div class="velo"><div class="dialogo" role="dialog" aria-label="Archivo listo"><h2>Archivo listo</h2><p><b>{h.nombre}</b><br />Está en {h.donde}.</p>
-    {h.uri && <><button class="boton" onClick={() => nativo.compartir(h.uri, h.mime)}><Icono n="compartir" />Mandar por WhatsApp o correo</button><button class="boton hueco" onClick={() => nativo.abrir(h.uri, h.mime)}>Abrir</button></>}
+    {h.uri && <><button class="boton" onClick={() => nativo.compartir(h.uri, h.mime)}><Icono n="cencerro" />Mandar por WhatsApp o correo</button><button class="boton hueco" onClick={() => nativo.abrir(h.uri, h.mime)}>Abrir</button></>}
     <button class="boton hueco" onClick={() => setH(null)}>Cerrar</button></div></div>;
 }
 
 export function Reportes() {
   return <><header class="barra raiz"><h1>Reportes</h1></header><main><ul class="lista grande">
-    {Object.entries(REPORTES).map(([id, r]) => <Opcion titulo={r.titulo} sub={r.que} onClick={() => ir('reporte/' + id)} />)}</ul>
-    <button class="boton" onClick={() => entregar('todo', 'xlsx')}><Icono n="hoja" />Todo en un solo Excel</button></main></>;
+    {reportes().map((r) => <Opcion titulo={D.nombreDeItem(r)} sub={r.sub} onClick={() => ir('reporte/' + r.k)} />)}</ul>
+    <button class="boton" onClick={() => entregar('todo', 'xlsx')}><Icono n="libreta" />Todo en un solo Excel</button></main></>;
 }
 export function Reporte({ id }) {
   useDatos();
   const def = REPORTES[id], h = D.hoy(), [v, pon] = useForma({ per: def.periodo ? 'anio' : '', desde: h.slice(0, 5) + '01-01', hasta: h });
   const rango = !def.periodo || v.per === 'todo' ? {} : v.per === 'mes' ? { desde: h.slice(0, 8) + '01', hasta: h } : v.per === 'anio' ? { desde: h.slice(0, 5) + '01-01', hasta: h } : { desde: v.desde, hasta: v.hasta };
   const r = armar(id, db(), rango);
-  return <><Barra titulo={def.titulo} /><main>
+  return <><Barra titulo={r.titulo} /><main>
     {def.periodo && <><Fichas {...{ v, pon, k: 'per' }} t="Periodo" ops={[['mes', 'Este mes'], ['anio', 'Este año'], ['todo', 'Todo'], ['otro', 'Otras fechas']]} />
       {v.per === 'otro' && <div class="dos"><Campo t="Desde"><Fecha {...{ v, pon, k: 'desde' }} /></Campo><Campo t="Hasta"><Fecha {...{ v, pon, k: 'hasta' }} /></Campo></div>}</>}
     <dl class="datos resumen">{r.resumen.map(([t, n]) => <><dt>{t}</dt><dd>{n}</dd></>)}</dl>
     <p class="nota">{r.filas.length ? `El archivo lleva ${r.filas.length} ${r.filas.length === 1 ? 'renglón' : 'renglones'}.` : 'No hay registros para este reporte.'}</p>
-    <div class="dos"><button class="boton" onClick={() => entregar(id, 'pdf', { rango })}>PDF</button><button class="boton" onClick={() => entregar(id, 'xlsx', { rango })}>Excel</button></div></main></>;
+    <div class="dos"><button class="boton" onClick={() => entregar(id, 'pdf', { rango })}>PDF</button><button class="boton" onClick={() => entregar(id, 'xlsx', { rango })}>Excel</button></div>
+    <button class="enlace" onClick={() => ir('personalizar/columnas?r=' + id)}>Escoger qué columnas lleva</button></main></>;
 }
 
 export function Engorda() {

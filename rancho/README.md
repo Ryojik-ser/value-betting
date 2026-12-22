@@ -5,6 +5,9 @@ App de Android para llevar el control del ganado bovino **sin internet**: invent
 ## Cómo está hecha
 - `web/src/dominio.js`: reglas del rancho (categorías, ganancia diaria, retiro, preñez, plan de salud). Sin interfaz.
 - `web/src/reportes.js` → `exportar.js`: tablas → PDF (jsPDF) y Excel (ExcelJS).
+- `web/src/iconos.js`: dibujos propios de ganadería, trazados para esta app. No se usa ninguna librería de íconos.
+- `web/src/apariencia.js`: temas, colores propios (se ajustan solos para que se lean) y aretes.
+- `web/src/catalogo.js` + `personalizar.jsx`: lo que se puede ordenar, renombrar, ocultar o agregar. Se guarda en la configuración y viaja en el respaldo.
 - `web/src/*.jsx`: pantallas (Preact). `comun.jsx` tiene el arete, los campos y los selectores.
 - `android/`: una actividad con WebView, SQLite, fotos, cámara, compartir y respaldo. Se compila sin Android Studio.
 - `marca/`: logo oficial de Santa Martha (no se redibuja). `node marca/imagenes.js` hace los íconos.

@@ -29,6 +29,21 @@ export function edadTexto(a, ref = hoy()) {
   return `${aprox}${Math.floor(m / 12)} años${r ? ` ${r} m` : ''}`;
 }
 
+// ── Lo que cada rancho cambia a su modo ────────────────────────────
+export const REGLAS_BASE = { becerro: 12, vaquilla: 36, torete: 30, destete: 7, palpar: 60, avisoParto: 15, entrePesajes: 14 };
+export const reglas = { ...REGLAS_BASE };
+let nombres = {};
+/** Pone las reglas y los nombres del rancho. db.js la llama cada vez que cambia la configuración. */
+export function usar({ reglas: x = {}, categorias = {} } = {}) { Object.assign(reglas, REGLAS_BASE, x); nombres = categorias; }
+/** Nombre de la categoría como le dicen en el rancho; con n distinto de 1, en plural. */
+export const nomCat = (k, n = 1) => (n === 1 ? nombres[k]?.[0] || k : nombres[k]?.[1] || PLURAL[k] || k);
+/** Junta la lista original con el orden, los nombres y lo oculto que guardó el usuario. Lo nuevo de una versión nueva sale al final. */
+export function ordenar(base, guardado = []) {
+  const m = new Map(base.map((x) => [x.k, x]));
+  return [...guardado.filter((g) => g.propio || m.has(g.k)).map((g) => ({ ...m.get(g.k), ...g })), ...base.filter((b) => !guardado.some((g) => g.k === b.k))];
+}
+export const nombreDeItem = (x) => x.nombre || x.t;
+
 // ── Categorías ─────────────────────────────────────────────────────
 export const CATEGORIAS = ['Vaca', 'Vaquilla', 'Becerra', 'Toro', 'Torete', 'Novillo', 'Becerro'];
 export const metaDe = (cat, meta) => (cat === 'Vaca' || cat === 'Toro' ? null : meta);
@@ -40,13 +55,13 @@ export function categoria(a, evs = [], ref = hoy()) {
   if (a.categoria) return a.categoria;
   const m = a.nac ? meses(a.nac, ref) : 999;
   if (a.sexo === 'H') {
-    if (m < 12) return 'Becerra';
-    if (m < 36 && !evs.some((e) => e.tipo === 'repro' && e.clase === 'parto')) return 'Vaquilla';
+    if (m < reglas.becerro) return 'Becerra';
+    if (m < reglas.vaquilla && !evs.some((e) => e.tipo === 'repro' && e.clase === 'parto')) return 'Vaquilla';
     return 'Vaca';
   }
-  if (m < 12) return 'Becerro';
+  if (m < reglas.becerro) return 'Becerro';
   if (a.castrado) return 'Novillo';
-  return m < 30 ? 'Torete' : 'Toro';
+  return m < reglas.torete ? 'Torete' : 'Toro';
 }
 
 // ── Orden y filtros de eventos ─────────────────────────────────────
@@ -63,9 +78,9 @@ export function pesos(a, evs) {
 export function engorda(a, evs, meta, ref = hoy()) {
   const l = pesos(a, evs), u = ultimo(l);
   if (!u) return { kg: null, gdp: null };
-  // La ganancia se mide contra el pesaje anterior con al menos 14 días de diferencia:
+  // La ganancia se mide contra el pesaje anterior con al menos 14 días de diferencia (se cambia en Reglas):
   // en menos tiempo, el agua y el pasto en la panza pesan más que la ganancia real.
-  const prev = [...l].reverse().find((p) => dias(p.fecha, u.fecha) >= 14);
+  const prev = [...l].reverse().find((p) => dias(p.fecha, u.fecha) >= reglas.entrePesajes);
   const gdp = prev ? (u.kg - prev.kg) / dias(prev.fecha, u.fecha) : null;
   const listo = !!meta && u.kg >= meta; // sin meta (vacas y toros) no se calcula salida
   const fechaMeta = meta && !listo && gdp > 0 ? sumarDias(u.fecha, Math.ceil((meta - u.kg) / gdp)) : null;
@@ -151,7 +166,7 @@ export function pendientes({ animales, eventosDe, plan, gestacion, ref = hoy() }
   grupo('enfermos', 'En tratamiento', lista((a, e) => enfermedadActiva(e)), { urgente: true });
   const rep = new Map(animales.filter((a) => a.sexo === 'H').map((a) => [a.id, reproduccion(a, eventosDe(a.id), gestacion, ref)]));
   const porParir = animales
-    .filter((a) => rep.get(a.id)?.fpp && dias(ref, rep.get(a.id).fpp) <= 15)
+    .filter((a) => rep.get(a.id)?.fpp && dias(ref, rep.get(a.id).fpp) <= reglas.avisoParto)
     .sort((x, y) => (rep.get(x.id).fpp < rep.get(y.id).fpp ? -1 : 1));
   grupo('parir', 'Por parir', porParir, { urgente: porParir.some((a) => rep.get(a.id).fpp <= ref), accion: 'parto' });
   for (const r of plan) {
@@ -164,12 +179,12 @@ export function pendientes({ animales, eventosDe, plan, gestacion, ref = hoy() }
   }
   grupo('palpar', 'Por palpar', lista((a) => {
     const r = rep.get(a.id);
-    return r?.estado === 'servida' && dias(r.servicio, ref) >= 60 && dias(ref, r.fpp) > 15;
+    return r?.estado === 'servida' && dias(r.servicio, ref) >= reglas.palpar && dias(ref, r.fpp) > reglas.avisoParto;
   }), { accion: 'repro' });
   grupo('destetar', 'Por destetar', lista((a, e) => {
     if (a.origen !== 'nacido' || !a.nac) return false;
     const m = meses(a.nac, ref);
-    return m >= 7 && m < 12 && !e.some((x) => x.clase === 'destete');
+    return m >= reglas.destete && m < Math.max(12, reglas.destete + 5) && !e.some((x) => x.clase === 'destete');
   }), { accion: 'repro' });
   return out.sort((x, y) => (y.urgente ? 1 : 0) - (x.urgente ? 1 : 0));
 }
@@ -181,6 +196,10 @@ export const ENFERMEDADES = ['Gusano barrenador', 'Derriengue', 'Garrapata', 'Fi
   'Diarrea', 'Neumonía', 'Pata podrida', 'Timpanismo', 'Herida', 'Mordida de víbora', 'Placenta retenida', 'Otra'];
 export const REPORTABLES = ['Gusano barrenador', 'Derriengue'];
 export const MOTIVOS = { venta: 'Venta', rastro: 'Para la carnicería', muerte: 'Muerte', robo: 'Robo o extravío' };
+/** Los motivos que agrega el rancho se guardan con su propio nombre. */
+export const motivo = (k) => MOTIVOS[k] || k;
+export const CLASES = ['Vacuna', 'Desparasitante', 'Garrapaticida', 'Antibiótico', 'Medicina', 'Baño', 'Vitamina', 'Prueba', 'Curación', 'Otro'];
+export const UNIDADES = ['ml', 'g', 'dosis', 'pastillas'];
 export const CLASES_REPRO = {
   celo: 'Celo', monta: 'Monta', ia: 'Inseminación', palpacion: 'Palpación', parto: 'Parto', aborto: 'Aborto', destete: 'Destete',
 };
@@ -196,7 +215,8 @@ export function describir(e, nombreDe = () => '') {
       if (e.clase === 'parto') return e.criaId ? `Parto: cría ${nombreDe(e.criaId)}` : 'Parto: cría muerta';
       return CLASES_REPRO[e.clase] + (e.toro ? ` · ${e.toro}` : '');
     case 'potrero': return `Pasó a ${e.a}`;
-    case 'baja': return `Salida: ${MOTIVOS[e.motivo]}`;
+    case 'baja': return `Salida: ${motivo(e.motivo)}`;
+    case 'propio': return e.nombre + (e.valor != null ? `: ${e.valor}${e.unidad ? ' ' + e.unidad : ''}` : '');
     default: return e.nota || '';
   }
 }

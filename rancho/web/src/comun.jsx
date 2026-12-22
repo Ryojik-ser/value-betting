@@ -1,38 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import * as D from './dominio.js';
-import { activos, datos, eventosDe, guardarFoto, potrerosUsados, urlFoto } from './db.js';
-import casa from '@phosphor-icons/core/assets/bold/house-bold.svg';
-import vaca from '@phosphor-icons/core/assets/bold/cow-bold.svg';
-import subir from '@phosphor-icons/core/assets/bold/trend-up-bold.svg';
-import hoja from '@phosphor-icons/core/assets/bold/file-text-bold.svg';
-import tuerca from '@phosphor-icons/core/assets/bold/gear-six-bold.svg';
-import atras from '@phosphor-icons/core/assets/bold/arrow-left-bold.svg';
-import lupa from '@phosphor-icons/core/assets/bold/magnifying-glass-bold.svg';
-import jeringa from '@phosphor-icons/core/assets/bold/syringe-bold.svg';
-import bascula from '@phosphor-icons/core/assets/bold/scales-bold.svg';
-import curita from '@phosphor-icons/core/assets/bold/bandaids-bold.svg';
-import cria from '@phosphor-icons/core/assets/bold/baby-bold.svg';
-import genero from '@phosphor-icons/core/assets/bold/gender-intersex-bold.svg';
-import cerca from '@phosphor-icons/core/assets/bold/map-trifold-bold.svg';
-import camion from '@phosphor-icons/core/assets/bold/truck-bold.svg';
-import mas from '@phosphor-icons/core/assets/bold/plus-bold.svg';
-import alerta from '@phosphor-icons/core/assets/bold/warning-bold.svg';
-import calendario from '@phosphor-icons/core/assets/bold/calendar-check-bold.svg';
-import botiquin from '@phosphor-icons/core/assets/bold/first-aid-kit-bold.svg';
-import respaldo from '@phosphor-icons/core/assets/bold/floppy-disk-bold.svg';
-import camara from '@phosphor-icons/core/assets/bold/camera-bold.svg';
-import galeria from '@phosphor-icons/core/assets/bold/image-bold.svg';
-import basura from '@phosphor-icons/core/assets/bold/trash-bold.svg';
-import lapiz from '@phosphor-icons/core/assets/bold/pencil-simple-bold.svg';
-import palomita from '@phosphor-icons/core/assets/bold/check-bold.svg';
-import sigue from '@phosphor-icons/core/assets/bold/caret-right-bold.svg';
-import telefono from '@phosphor-icons/core/assets/bold/phone-bold.svg';
-import compartir from '@phosphor-icons/core/assets/bold/share-network-bold.svg';
-import rancho from '@phosphor-icons/core/assets/bold/barn-bold.svg';
+import { activos, config, datos, eventosDe, guardarFoto, hayFotos, potrerosUsados, urlFoto } from './db.js';
+import { colorArete, tintaArete } from './apariencia.js';
+import { campos, lista, valorPropio } from './catalogo.js';
+import { ICONOS } from './iconos.js';
 
-const ICONOS = { casa, vaca, subir, hoja, tuerca, atras, lupa, jeringa, bascula, curita, cria, genero, cerca, camion, mas, alerta, calendario,
-  botiquin, respaldo, camara, galeria, basura, lapiz, palomita, sigue, telefono, compartir, rancho };
-export const Icono = ({ n }) => <span class="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONOS[n] }} />;
+export const Icono = ({ n }) => <span class="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONOS[n] || ICONOS.fierro }} />;
 
 // ── Navegación ─────────────────────────────────────────────────────
 export const ir = (r, reemplazar) => (reemplazar ? location.replace('#/' + r) : (location.hash = '#/' + r));
@@ -63,27 +36,45 @@ export function Avisos() {
 }
 
 // ── El arete: así se ve cada animal en toda la app ─────────────────
-export function Arete({ n = '' }) {
+const FORMA = {
+  bandera: ['M25 1h14a6 6 0 0 1 6 6v6c0 4 2 5.500 6 6.500 8 1.500 12 4 12 11v28a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8V30.500c0-7 4-9.500 12-11 4-1 6-2.500 6-6.500V7a6 6 0 0 1 6-6zm7 5.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z', 0, 1],
+  boton: ['M32 3a31 31 0 1 1 0 62 31 31 0 0 1 0-62zm0 5a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z', -2, 0.94],
+  lamina: ['M8 15h48a7 7 0 0 1 7 7v26a7 7 0 0 1-7 7H8a7 7 0 0 1-7-7V22a7 7 0 0 1 7-7zm24 3.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', -3, 0.92],
+};
+/** a = animal guardado; o solo n = número, para muestras. */
+export function Arete({ a, n = a?.arete || '', fondo, forma }) {
+  const cfg = config().pers.arete, [d, dy, k] = FORMA[forma || cfg.forma] || FORMA.bandera;
+  const c = fondo || colorArete(a, a && cfg.modo === 'categoria' ? D.categoria(a, eventosDe(a.id)) : null, cfg), tinta = tintaArete(c);
   const largo = /^\d{7,}$/.test(n); // arete oficial: arriba el inicio, abajo los 4 que se leen en el corral
   const grande = largo ? n.slice(-4) : n, chico = largo ? n.slice(0, -4) : '';
-  const tam = { 1: 30, 2: 30, 3: 26, 4: 21, 5: 17, 6: 14 }[grande.length] || (grande.length > 9 ? 8.5 : 11);
+  const tam = ({ 1: 30, 2: 30, 3: 26, 4: 21, 5: 17, 6: 14 }[grande.length] || (grande.length > 9 ? 8.5 : 11)) * k;
   return <svg class="arete" viewBox="0 0 64 68" role="img" aria-label={'Arete ' + n}>
-    <path fill-rule="evenodd" d="M25 1h14a6 6 0 0 1 6 6v6c0 4 2 5.500 6 6.500 8 1.500 12 4 12 11v28a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8V30.500c0-7 4-9.500 12-11 4-1 6-2.500 6-6.500V7a6 6 0 0 1 6-6zm7 5.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z" />
-    {chico && <text x="32" y="31" class="chico">{chico}</text>}
-    <text x="32" y={(largo ? 47 : 43) + tam * 0.36} style={{ fontSize: tam }}>{grande}</text>
+    <path fill-rule="evenodd" d={d} style={{ fill: c, stroke: c === '#FFFFFF' ? '#8B93A5' : 'none' }} />
+    {chico && <text x="32" y={31 + dy} class="chico" style={{ fill: tinta }}>{chico}</text>}
+    <text x="32" y={(largo ? 47 : 43) + dy + tam * 0.36} style={{ fontSize: tam, fill: tinta }}>{grande}</text>
   </svg>;
 }
+const DIBUJO = { Vaca: 'vaca', Vaquilla: 'vaca', Toro: 'toro', Torete: 'toro', Novillo: 'vaca', Becerro: 'becerro', Becerra: 'becerro' };
+/** Foto y arete juntos. Si unos animales ya tienen foto y este no, en su lugar va el dibujo, para que la lista quede pareja. */
+export function Rostro({ a, cat }) {
+  const m = config().pers.fila.foto;
+  if (m === 'arete' || !hayFotos()) return <Arete a={a} />;
+  return <span class={'rostro ' + m}>{a.foto ? <img src={urlFoto(a.foto + 'm')} alt="" loading="lazy" onError={(e) => { const g = urlFoto(a.foto); if (!e.target.src.endsWith(g)) e.target.src = g; }} /> : <span class="sinfoto"><Icono n={DIBUJO[cat]} /></span>}<Arete a={a} /></span>;
+}
+export const LINEA = [['edad', 'Edad'], ['potrero', 'Potrero'], ['raza', 'Raza'], ['color', 'Color y señas'], ['siniiga', 'SINIIGA'], ['kg', 'Último peso']];
+const segundaLinea = (a, evs) => config().pers.fila.linea.map((k) => (k === 'edad' ? D.edadTexto(a) : k === 'kg' ? (D.engorda(a, evs).kg ? D.engorda(a, evs).kg + ' kg' : '') : k[0] === 'x' && k[1] === '_'
+  ? valorPropio(a, campos().find((c) => c.k === k) || {}) : a[k])).filter(Boolean).join(' · ');
 
 /** Renglón de animal. `dato` va a la derecha; `sub` reemplaza la segunda línea. */
 export function Renglon({ a, onClick, dato, sub, marcado }) {
   const evs = eventosDe(a.id), cat = D.categoria(a, evs);
   const cont = <>
     {marcado !== undefined && <span class={'caja' + (marcado ? ' si' : '')}>{marcado && <Icono n="palomita" />}</span>}
-    <Arete n={a.arete} />
-    <span class="quien"><b>{cat}{a.nombre ? ` · ${a.nombre}` : ''}</b><span>{sub ?? [D.edadTexto(a), a.potrero].filter(Boolean).join(' · ')}</span></span>
+    <Rostro a={a} cat={cat} />
+    <span class="quien"><b>{D.nomCat(cat)}{a.nombre ? ` · ${a.nombre}` : ''}</b><span>{sub ?? segundaLinea(a, evs)}</span></span>
     {dato && <span class="dato">{dato}</span>}
   </>;
-  return <li><button class="renglon" aria-pressed={marcado} onClick={onClick || (() => ir('animal/' + a.id))}>{cont}</button></li>;
+  return <li><button type="button" class="renglon" aria-pressed={marcado} onClick={onClick || (() => ir('animal/' + a.id))}>{cont}</button></li>;
 }
 
 export const Barra = ({ titulo, children }) => <header class="barra">
@@ -96,7 +87,7 @@ export const Opcion = ({ icono, titulo, sub, dato, urgente, onClick }) => <li><b
 // ── Campos ─────────────────────────────────────────────────────────
 // Con poca memoria, Android cierra la app mientras la cámara está abierta. Antes de abrirla se guarda el formulario y al volver se recupera.
 let formaActual = null, recuperado = null;
-const guardarBorrador = () => localStorage.setItem('borrador', JSON.stringify({ ...formaActual, t: Date.now() }));
+const guardarBorrador = (suelta) => localStorage.setItem('borrador', JSON.stringify({ ...(suelta ? { hash: location.hash } : formaActual), t: Date.now() }));
 const borrarBorrador = () => localStorage.removeItem('borrador');
 export function recuperarBorrador() {
   const b = JSON.parse(localStorage.getItem('borrador') || 'null'); borrarBorrador();
@@ -104,7 +95,7 @@ export function recuperarBorrador() {
 }
 export function useForma(inicio) {
   const [v, setV] = useState(() => {
-    if (recuperado?.hash === location.hash) { const r = recuperado.v; recuperado = null; aviso('Recuperé lo que estabas anotando. Vuelve a tomar la foto.'); return r; }
+    if (recuperado?.v && recuperado.hash === location.hash) { const r = recuperado.v; recuperado = null; aviso('Recuperé lo que estabas anotando. Vuelve a tomar la foto.'); return r; }
     return typeof inicio === 'function' ? inicio() : inicio;
   });
   formaActual = { hash: location.hash, v };
@@ -123,6 +114,7 @@ export const Fichas = ({ t, v, pon, k, ops }) => <fieldset class="fichas">{t && 
   {ops.map((o) => { const [id, n] = Array.isArray(o) ? o : [o, o];
     return <button type="button" aria-pressed={v[k] === id} onClick={() => pon(k, id)}>{n}</button>; })}</div></fieldset>;
 export const Sugerencias = ({ id, l }) => <datalist id={id}>{l.map((x) => <option value={x} />)}</datalist>;
+export const OpcionesDe = (k, v) => { const l = lista(k); return v && !l.includes(v) ? [v, ...l] : l; };
 export const CampoPotrero = ({ t = 'Potrero', ...p }) => <Campo t={t}><Texto list="potreros" placeholder="El Roble" {...p} /><Sugerencias id="potreros" l={potrerosUsados()} /></Campo>;
 
 /** Si ningún arete lleva letras, al buscar sale el teclado de números. */
@@ -161,7 +153,7 @@ export function VariosAnimales({ sel, pon }) {
   const todos = activos();
   const grupos = useMemo(() => {
     const m = new Map(), suma = (k, t) => m.set(k, [t, (m.get(k)?.[1] || 0) + 1]);
-    for (const a of todos) { const c = D.categoria(a, eventosDe(a.id)); suma('c:' + c, D.PLURAL[c]); if (a.potrero) suma('p:' + a.potrero, 'Potrero ' + a.potrero); }
+    for (const a of todos) { const c = D.categoria(a, eventosDe(a.id)); suma('c:' + c, D.nomCat(c, 2)); if (a.potrero) suma('p:' + a.potrero, 'Potrero ' + a.potrero); }
     return [...m].sort((x, y) => (x[0] < y[0] ? -1 : 1));
   }, [todos.length]);
   const l = buscar(todos.filter((a) => !f || (f[0] === 'p' ? a.potrero === f.slice(2) : D.categoria(a, eventosDe(a.id)) === f.slice(2))), q);
@@ -171,11 +163,12 @@ export function VariosAnimales({ sel, pon }) {
   return <fieldset class="selector"><legend>¿A cuáles? <b>{sel.size} {sel.size === 1 ? 'elegido' : 'elegidos'}</b></legend>
     <Buscador q={q} pon={setQ} inputmode={teclado()} />
     <div class="dos"><select aria-label="Grupo" value={f} onChange={(e) => setF(e.target.value)}><option value="">Todos ({todos.length})</option>{grupos.map(([k, [t, n]]) => <option value={k}>{t} ({n})</option>)}</select>
-      <button type="button" class="boton hueco" onClick={() => { const s = new Set(sel); l.forEach((a) => (todas ? s.delete(a.id) : s.add(a.id))); pon(s); }}>{todas ? 'Quitar' : 'Marcar'} los {l.length}</button></div>
+      <button type="button" class="boton hueco" onClick={() => { const s = new Set(sel); l.forEach((a) => (todas ? s.delete(a.id) : s.add(a.id))); pon(s); }}>{todas ? 'Quitar' : 'Marcar'} {l.length === 1 ? 'este' : `los ${l.length}`}</button></div>
     <Lista l={visibles} vacio="No hay animales aquí." render={(a) => <Renglon key={a.id} a={a} marcado={sel.has(a.id)} onClick={() => tog(a.id)} />} /></fieldset>;
 }
 
-export function Foto({ t, id, pon }) {
+/** suelta = fuera de un formulario: se guarda al momento. sinVer = la foto ya se ve en otra parte. */
+export function Foto({ t, id, pon, suelta, sinVer }) {
   const c = useRef(), g = useRef(), [espera, setE] = useState(false);
   const toma = async (e) => {
     const f = e.target.files[0]; e.target.value = ''; borrarBorrador();
@@ -184,11 +177,11 @@ export function Foto({ t, id, pon }) {
     try { pon(await guardarFoto(f)); } catch (x) { aviso(x.message || 'No se pudo leer la foto.', true); }
     setE(false);
   };
-  return <div class="foto"><span class="rotulo">{t}</span>
-    {id && <img src={urlFoto(id)} alt={t} />}
-    <div class="dos"><button type="button" class="boton hueco" disabled={espera} onClick={() => { guardarBorrador(); c.current.click(); }}><Icono n="camara" />{espera ? 'Guardando' : id ? 'Tomar otra' : 'Tomar foto'}</button>
+  return <div class="foto">{t && <span class="rotulo">{t}</span>}
+    {id && !sinVer && <img src={urlFoto(id)} alt={t || 'Foto'} />}
+    <div class="dos"><button type="button" class="boton hueco" disabled={espera} onClick={() => { guardarBorrador(suelta); c.current.click(); }}><Icono n="camara" />{espera ? 'Guardando' : id ? 'Tomar otra' : 'Tomar foto'}</button>
       {id ? <button type="button" class="boton hueco" onClick={() => pon(null)}><Icono n="basura" />Quitar</button>
-        : <button type="button" class="boton hueco" disabled={espera} onClick={() => { guardarBorrador(); g.current.click(); }}><Icono n="galeria" />Galería</button>}</div>
+        : <button type="button" class="boton hueco" disabled={espera} onClick={() => { guardarBorrador(suelta); g.current.click(); }}><Icono n="retrato" />Galería</button>}</div>
     <input ref={c} hidden type="file" accept="image/*" capture="environment" onChange={toma} /><input ref={g} hidden type="file" accept="image/*" onChange={toma} /></div>;
 }
 
