@@ -4,7 +4,7 @@ import { cpSync, readFileSync, rmSync } from 'node:fs';
 const en = (p) => new URL(p, import.meta.url).pathname;
 rmSync(en('salida'), { recursive: true, force: true });
 await build({
-  entryPoints: [en('src/main.jsx')], outdir: en('salida'), bundle: true, splitting: true, format: 'esm', minify: true, target: 'chrome80',
+  entryPoints: [en('src/main.jsx')], outdir: en('salida'), bundle: true, splitting: true, format: 'esm', minify: true, target: 'chrome73',
   jsx: 'automatic', jsxImportSource: 'preact', loader: { '.svg': 'text' }, legalComments: 'none',
   external: ['html2canvas', 'dompurify', 'canvg'], // extras de jsPDF que no se usan
   define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync(en('../package.json'))).version) },

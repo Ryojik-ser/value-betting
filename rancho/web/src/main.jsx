@@ -47,3 +47,4 @@ window.atras = () => {
 iniciar();
 recuperarBorrador();
 render(<App />, document.getElementById('app'));
+document.querySelector('.tarde').remove(); // aviso de index.html para WebView muy viejo: solo se queda si algo de arriba falló

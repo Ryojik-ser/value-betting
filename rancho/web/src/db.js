@@ -78,7 +78,11 @@ export const potrerosUsados = () =>
 // ── Fotos ──────────────────────────────────────────────────────────
 export const urlFoto = (id) => (enApp ? `/fotos/${id}.jpg` : 'data:image/jpeg;base64,' + localStorage.getItem('foto-' + id));
 export async function guardarFoto(archivo) {
-  const img = await createImageBitmap(archivo, { imageOrientation: 'from-image' });
+  // Con <img> y no con createImageBitmap: los WebView viejos no aceptan la opción para enderezar la foto y fallan.
+  const img = new Image(), url = URL.createObjectURL(archivo);
+  try {
+    await new Promise((ok, mal) => { img.onload = ok; img.onerror = () => mal(new Error('No se pudo leer la foto.')); img.src = url; });
+  } finally { URL.revokeObjectURL(url); }
   const f = Math.min(1, 1280 / Math.max(img.width, img.height));
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);

@@ -1,12 +1,13 @@
 // Recorre la app como la usaría el ganadero y guarda capturas. Uso: NODE_PATH=$(npm root -g) node pruebas/recorrido.js [carpeta]
+// NAVEGADOR=/ruta/chrome lo corre en un Chromium viejo, como el WebView de un teléfono sin actualizar (probado en 83; antes del 81 Playwright no puede manejarlo).
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { servir } from './servidor.js';
 import { hoy, sumarDias, restarMeses } from '../web/src/dominio.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const dir = process.argv[2] || 'pruebas/capturas'; mkdirSync(dir, { recursive: true });
-const s = await servir(8123), b = await chromium.launch();
+const s = await servir(+process.env.PUERTO || 8123), b = await chromium.launch(process.env.NAVEGADOR ? { executablePath: process.env.NAVEGADOR } : {});
 const cx = await b.newContext({ viewport: { width: 360, height: 740 }, locale: 'es-MX', acceptDownloads: true });
 const pg = await cx.newPage(), fallas = [];
 pg.setDefaultTimeout(5000);
@@ -21,7 +22,7 @@ const va = async (r) => { await pg.evaluate((x) => (location.hash = '#/' + x), r
 const db = () => pg.evaluate(() => JSON.parse(localStorage.getItem('rancho') || '{}'));
 const val = (o) => Object.values(o || {});
 
-await pg.goto('http://localhost:8123/'); await foto('vacio');
+await pg.goto(`http://localhost:${process.env.PUERTO || 8123}/`); await foto('vacio');
 
 // 1. Alta rápida, dos seguidos
 await boton('Registrar animal').click();
@@ -93,7 +94,9 @@ await va('inicio'); await pg.reload(); await foto('inicio'); await foto('inicio-
 await boton('Buscar un arete').click(); await foto('ganado'); await pone('Buscar animal', '1211'); await foto('buscar');
 await va('animal/a70'); await foto('ficha', true); await va('animal/a0'); await foto('ficha-vaca', true);
 for (const [r, t] of [['anotar', 'anotar'], ['engorda', 'engorda'], ['reportes', 'reportes'], ['reporte/inventario', 'reporte'], ['pendiente/despAdultos', 'pendiente'], ['ajustes', 'ajustes'], ['ajustes/plan', 'plan'], ['ajustes/potreros', 'potreros'], ['ajustes/botiquin', 'botiquin'], ['anotar/potrero', 'mover'], ['anotar/salida?a=a73', 'salida']]) { await va(r); await foto(t); }
-const baja = async (ruta, t, nombre) => { await va(ruta); const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 20000 }), boton(t, true).click()]); await dl.saveAs(`${dir}/${nombre}`); await boton('Cerrar').click(); };
+// El archivo se toma del enlace: los navegadores viejos no avisan de la descarga a Playwright
+await pg.evaluate(() => { HTMLAnchorElement.prototype.click = function () { window.bajado = this.href; }; });
+const baja = async (ruta, t, nombre) => { await va(ruta); await boton(t, true).click(); await boton('Cerrar').click({ timeout: 20000 }); writeFileSync(`${dir}/${nombre}`, await pg.evaluate(() => window.bajado.split(',')[1]), 'base64'); };
 for (const r of ['inventario', 'sanidad', 'engorda', 'repro', 'movimientos', 'medicinas']) await baja('reporte/' + r, 'PDF', r + '.pdf');
 await baja('reportes', 'Todo en un solo Excel', 'todo.xlsx'); await baja('animal/a70', 'Ficha en PDF', 'ficha.pdf');
 
