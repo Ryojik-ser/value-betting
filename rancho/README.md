@@ -10,7 +10,7 @@ App de Android para llevar el control del ganado bovino **sin internet**: invent
 - `web/src/catalogo.js` + `personalizar.jsx`: lo que se puede ordenar, renombrar, ocultar o agregar. Se guarda en la configuración y viaja en el respaldo.
 - `web/src/*.jsx`: pantallas (Preact). `comun.jsx` tiene el arete, los campos y los selectores.
 - `android/`: una actividad con WebView, SQLite, fotos, cámara, compartir y respaldo. Se compila sin Android Studio.
-- `marca/`: logo oficial de Santa Martha (no se redibuja) e ícono de la app (`icono-app.svg`, cebú con arete). `node marca/imagenes.js` hace los PNG.
+- `marca/`: logo oficial de Santa Martha (no se redibuja) y el fierro de la app (`fierro.svg`: cara de res, M y aureola), quemado en cuero con Blender (`fierro/`). `node marca/imagenes.js` hace los íconos.
 
 ```bash
 npm install
