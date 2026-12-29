@@ -1,0 +1,34 @@
+name: Crear .exe del descargador
+
+on:
+  push:
+    paths:
+      - "youtube_downloader/**"
+      - ".github/workflows/youtube_exe.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Construir .exe
+        shell: bash
+        run: |
+          pip install -r youtube_downloader/requirements.txt pyinstaller
+          pyinstaller --onefile --windowed --name DescargarYouTube \
+            --collect-all imageio_ffmpeg \
+            youtube_downloader/app.py
+      - name: Publicar en Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "descargador-${{ github.run_number }}" dist/DescargarYouTube.exe \
+            --title "Descargador YouTube (Windows)" \
+            --notes "Descarga DescargarYouTube.exe y dale doble clic."
